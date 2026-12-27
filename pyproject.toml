@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "governed-agent-harness"
+version = "0.1.0"
+description = "Reference architecture for deterministic enterprise AI agent harnesses, zero-trust tool governance, context engineering, and CI evaluation gates."
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "Aaron Spooner", email = "adspooner9@gmail.com"}]
+
+[tool.setuptools.packages.find]
+include = ["harness*", "evals*", "examples*"]
