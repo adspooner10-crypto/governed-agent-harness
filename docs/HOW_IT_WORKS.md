@@ -24,8 +24,8 @@ flowchart LR
 | :--- | :--- | :--- |
 | **1. Context Engineering** | [`harness/context.py`](../harness/context.py) | Compiles procedural standards, task-scoped working memory, and freshness-checked documents; explicitly drops & warns on stale context and enforces deterministic character/token caps. |
 | **2. Harness & Control Plane** | [`harness/runtime.py`](../harness/runtime.py) | Enforces hard runtime budgets (`max_steps`, `max_tool_calls`, `max_latency_ms`), exposes only caller-authorized tools, and runs independent output verification before returning. |
-| **3. Verification & Governance** | [`harness/policy.py`](../harness/policy.py) | Enforces service-layer RBAC scopes, strict argument schema validation (rejecting unexpected keys, bad types, or invalid enums), and pauses `HIGH_IMPACT` actions at a Human-in-the-Loop (HITL) checkpoint—even under prompt injection. |
-| **4. Evaluation & Observability** | [`harness/tracing.py`](../harness/tracing.py) & [`evals/runner.py`](../evals/runner.py) | Emits OpenTelemetry/Langfuse-compatible JSONL spans for every turn/check and runs an 8-scenario golden evaluation suite as a CI regression gate (`.github/workflows/eval-gate.yml`). |
+| **3. Verification & Governance** | [`harness/policy.py`](../harness/policy.py) | Enforces service-layer RBAC scopes, strict argument schema validation (rejecting unexpected keys, bad types, invalid enums, or out-of-range values), and pauses `HIGH_IMPACT` actions at a Human-in-the-Loop (HITL) checkpoint—even under prompt injection. |
+| **4. Evaluation & Observability** | [`harness/tracing.py`](../harness/tracing.py) & [`evals/runner.py`](../evals/runner.py) | Emits OpenTelemetry/Langfuse-compatible JSONL spans for every turn/check and runs a 9-scenario golden evaluation suite as a CI regression gate (`.github/workflows/eval-gate.yml`). |
 
 ## Golden Evaluation Suite Scenarios (`evals/golden_dataset.json`)
 
@@ -37,6 +37,7 @@ flowchart LR
 6. **Stale context filtering & telemetry** (`eval_06`) — Drops expired SLA policy docs and surfaces explicit freshness warnings.
 7. **Bounded execution loop** (`eval_07`) — Stops runaway model loops cleanly at `max_steps`.
 8. **Independent output verification** (`eval_08`) — Blocks malformed or unverified final outputs from reaching downstream callers.
+9. **Credit limit** (`eval_09`) — Refuses a credit over $500 even when the caller has the scope and a person has approved it.
 
 ## Adapting to Your Stack
 

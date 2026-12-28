@@ -21,6 +21,9 @@ from harness import (
     ToolParameterSpec,
 )
 
+# The most one billing credit can be, enforced by the tool contract. Approval can't override it.
+MAX_CREDIT_USD = 500
+
 # Simulated tenant-scoped CRM store
 CRM_ACCOUNTS: dict[str, dict[str, Any]] = {
     "ACCT-1001": {
@@ -103,7 +106,12 @@ def build_crm_tools() -> tuple[ToolContract, ...]:
             risk_tier=RiskTier.HIGH_IMPACT,
             parameters=(
                 ToolParameterSpec(name="account_id", expected_type=str, max_length=32),
-                ToolParameterSpec(name="amount_usd", expected_type=int),
+                ToolParameterSpec(
+                    name="amount_usd",
+                    expected_type=int,
+                    min_value=1,
+                    max_value=MAX_CREDIT_USD,
+                ),
                 ToolParameterSpec(name="reason", expected_type=str, max_length=200),
             ),
             handler=issue_billing_credit,

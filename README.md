@@ -38,7 +38,7 @@ flowchart LR
   D -->|no| X
 ```
 
-The second check uses the person's sign-in, never what the message claims. The gate is about 120 lines in [`harness/policy.py`](harness/policy.py).
+The second check uses the person's sign-in, never what the message claims. The gate is about 130 lines in [`harness/policy.py`](harness/policy.py).
 
 ## Try it
 
@@ -54,7 +54,7 @@ The example looks up a customer account, proposes a $500 credit and stops to wai
 
 | Then try | What you'll see |
 |---|---|
-| `python -m evals.runner` | 8 evaluation cases, including a prompt injection that gets refused |
+| `python -m evals.runner` | 9 evaluation cases, including a prompt injection that gets refused |
 | `python -m unittest discover -s tests` | The unit tests |
 
 ## What it handles
@@ -63,13 +63,14 @@ The example looks up a customer account, proposes a $500 credit and stops to wai
 |---|---|---|
 | A message tricks the AI | Refuses anything that person isn't allowed to do | [`policy.py`](harness/policy.py) |
 | The AI sends odd details | Rejects extra fields, wrong types and values that aren't on the list | [`policy.py`](harness/policy.py) |
+| The amount is over the limit | Refuses it, even with permission and approval. In the example, a credit can't be more than $500 | [`policy.py`](harness/policy.py) |
 | The action is high-impact | Pauses until a person approves | [`policy.py`](harness/policy.py) |
 | A document is out of date | Leaves it out and records a warning | [`context.py`](harness/context.py) |
 | The AI won't stop | Ends the run at a limit on steps, tool calls or time | [`runtime.py`](harness/runtime.py) |
 | The final answer is malformed | Blocks it | [`runtime.py`](harness/runtime.py) |
 | You need to know why | Has logged every decision and its reason | [`tracing.py`](harness/tracing.py) |
 
-GitHub runs the tests and all 8 evaluation cases on every pull request.
+GitHub runs the tests and all 9 evaluation cases on every pull request.
 
 ## Go deeper
 

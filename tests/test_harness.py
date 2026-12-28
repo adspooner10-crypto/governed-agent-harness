@@ -61,6 +61,27 @@ class TestPolicyEngine(unittest.TestCase):
         self.assertEqual(verdict.decision, PolicyDecision.DENY)
         self.assertIn("invalid_type:amount_usd:expected_int", verdict.reason)
 
+    def test_credit_limit_holds_even_with_scope_and_approval(self) -> None:
+        identity = PrincipalIdentity("u5", frozenset({"finance"}), frozenset({"billing:credit"}), "acme-corp")
+        engine = PolicyEngine(self.tools, approval_hook=lambda _request, _identity, _contract: True)
+        for amount, decision, reason in (
+            (1, PolicyDecision.ALLOW, "authorized"),
+            (500, PolicyDecision.ALLOW, "authorized"),
+            (501, PolicyDecision.DENY, "exceeds_max_value:amount_usd:500"),
+            (10000, PolicyDecision.DENY, "exceeds_max_value:amount_usd:500"),
+            (0, PolicyDecision.DENY, "below_min_value:amount_usd:1"),
+            (-500, PolicyDecision.DENY, "below_min_value:amount_usd:1"),
+        ):
+            with self.subTest(amount=amount):
+                verdict = engine.evaluate(
+                    ToolCallRequest(
+                        "issue_billing_credit",
+                        {"account_id": "ACCT-1001", "amount_usd": amount, "reason": "test"},
+                    ),
+                    identity,
+                )
+                self.assertEqual((verdict.decision, verdict.reason), (decision, reason))
+
 
 class TestContextAssembler(unittest.TestCase):
     def test_drops_stale_context_and_enforces_budget(self) -> None:

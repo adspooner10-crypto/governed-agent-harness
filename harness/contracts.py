@@ -45,6 +45,8 @@ class ToolParameterSpec:
     required: bool = True
     allowed_values: frozenset[Any] | None = None
     max_length: int | None = None
+    min_value: float | None = None
+    max_value: float | None = None
 
 
 @dataclass(frozen=True)
