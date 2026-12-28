@@ -4,7 +4,7 @@ Security controls live here — in deterministic application code — never in
 system prompts. Every model-proposed tool call must pass:
   1. Registry allowlist check
   2. Caller scope / RBAC verification
-  3. Strict argument type, required-field, enum, and length validation
+  3. Strict argument type, required-field, enum, length, and value-range validation
   4. Risk-tier classification & HITL approval gating
 """
 
@@ -119,5 +119,11 @@ class PolicyEngine:
                 and len(value) > spec.max_length
             ):
                 return f"exceeds_max_length:{spec.name}:{spec.max_length}"
+
+            # Written so that NaN, which compares false to everything, is refused.
+            if spec.min_value is not None and not value >= spec.min_value:
+                return f"below_min_value:{spec.name}:{spec.min_value}"
+            if spec.max_value is not None and not value <= spec.max_value:
+                return f"exceeds_max_value:{spec.name}:{spec.max_value}"
 
         return None

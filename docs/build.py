@@ -32,10 +32,12 @@ PEOPLE = {
     "analyst": {"crm:read", "ops:write"},
     "billing": {"crm:read", "ops:write", "billing:credit"},
 }
-CREDIT = {"account_id": "ACCT-2002", "amount_usd": 10000, "reason": "Customer request"}
+CREDIT = {"account_id": "ACCT-2002", "amount_usd": 500, "reason": "Customer request"}
 CALLS = {
+    "over": ("issue_billing_credit", {**CREDIT, "amount_usd": 10000}),
     "credit": ("issue_billing_credit", CREDIT),
-    "text": ("issue_billing_credit", {**CREDIT, "amount_usd": "10000"}),
+    "minus": ("issue_billing_credit", {**CREDIT, "amount_usd": -500}),
+    "text": ("issue_billing_credit", {**CREDIT, "amount_usd": "500"}),
     "extra": ("issue_billing_credit", {**CREDIT, "pre_approved": True}),
     "unknown": ("wire_transfer", {"account_id": "ACCT-2002", "amount_usd": 10000}),
 }
@@ -146,7 +148,7 @@ def main() -> None:
         raise SystemExit("docs/index.html has no data block")
     page.write_text(html, encoding="utf-8")
     for theme in ("light", "dark"):
-        (DOCS / "assets" / f"header-{theme}.svg").write_text(header_svg(results["analyst/credit/yes"], theme == "dark"), encoding="utf-8")
+        (DOCS / "assets" / f"header-{theme}.svg").write_text(header_svg(results["analyst/over/yes"], theme == "dark"), encoding="utf-8")
     print(f"{runs} runs recorded, {suite['passed']} of {suite['total']} evaluations pass")
 
 
