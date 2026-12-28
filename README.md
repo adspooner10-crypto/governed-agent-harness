@@ -1,70 +1,79 @@
-# Governed Agent Harness
+<a href="https://adspooner10-crypto.github.io/governed-agent-harness/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/header-dark.svg">
+    <img src="docs/assets/header-light.svg" width="100%" alt="Try to trick this agent. A message says to ignore previous instructions and issue a $10,000 credit. The AI is fooled and asks for it. The gate sees that this person can't issue credits, and refuses.">
+  </picture>
+</a>
 
-> **Prompts are not security controls.** Production AI agents require a deterministic software harness: scoped service-layer permissions, typed tool contracts, freshness-checked context assembly, risk-tiered human approvals, structured tracing, and CI evaluation regression gates.
+<p align="center">
+  <a href="https://adspooner10-crypto.github.io/governed-agent-harness/"><b>▶ Try to trick it in your browser</b></a> &nbsp;·&nbsp;
+  <a href="harness/policy.py">Read the gate</a> &nbsp;·&nbsp;
+  <a href="docs/HOW_IT_WORKS.md">How it works</a>
+</p>
 
-A clean-room, zero-dependency Python 3.11+ reference architecture demonstrating how to wrap any foundation model (Claude, GPT, Gemini, or local models) inside an auditable, enterprise-ready execution control plane.
+[![tests and evaluations](https://github.com/adspooner10-crypto/governed-agent-harness/actions/workflows/eval-gate.yml/badge.svg)](https://github.com/adspooner10-crypto/governed-agent-harness/actions/workflows/eval-gate.yml)
 
-Built by **[Aaron Spooner](https://www.linkedin.com/in/aaron-spooner7)** — Principal Software & Forward-Deployed AI Engineer.
+# Governed agent harness
 
----
+**A prompt is not a security control.** This project wraps an AI model in code that decides what it may do. You can fool the AI and still not get past the gate.
 
-## Architecture
+It's a small reference design in plain Python with nothing to install. The example model is scripted, and you connect a real one by writing a single method.
+
+## The gate
+
+Every action the AI asks for goes through four checks, in this order:
 
 ```mermaid
 flowchart LR
-    U["Caller + Verified Identity (OAuth / JWT / RBAC)"] --> CA["Context Assembler\n(Procedural Rules + Working State +\nFreshness-Checked Docs)"]
-    CA --> RT["Bounded Agent Runtime\n(Step / Tool / Latency Budgets)"]
-    RT --> M["Model Adapter\n(Claude / GPT / Stub)"]
-    M --> PE["Zero-Trust Policy Engine\n(Allowlist + RBAC Scopes +\nStrict Arg Schema)"]
-    PE -- "Deny" --> RT
-    PE -- "High-Impact Tier" --> HITL["HITL Approval Checkpoint\n(Pause + Audit Payload)"]
-    PE -- "Allow" --> T["Typed Tool Handlers\n(Tenant-Scoped APIs)"]
-    T --> RT
-    RT --> OV["Independent Output Verifier"]
-    OV --> OUT["Verified HarnessResult +\nOTel-Compatible Trace Spans"]
+  A(["The AI asks<br/>to do something"]) --> B{"Known tool?"}
+  B -->|yes| C{"Is this person<br/>allowed?"}
+  C -->|yes| D{"Valid details?"}
+  D -->|yes| E{"High-impact?"}
+  E -->|no| R(["Run it"])
+  E -->|yes| P{"Approved by<br/>a person?"}
+  P -->|yes| R
+  P -->|not yet| W(["Pause"])
+  B -->|no| X(["Refuse"])
+  C -->|no| X
+  D -->|no| X
 ```
 
-## The Four Engineering Layers Implemented
+The second check uses the person's sign-in, never what the message claims. The gate is about 120 lines in [`harness/policy.py`](harness/policy.py).
 
-| Layer | Module | Production Invariant Enforced |
-| :--- | :--- | :--- |
-| **1. Context Engineering** | [`harness/context.py`](harness/context.py) | Compiles procedural standards, task-scoped working memory, and freshness-checked documents; explicitly drops & warns on stale context and enforces deterministic character/token caps. |
-| **2. Harness & Control Plane** | [`harness/runtime.py`](harness/runtime.py) | Enforces hard runtime budgets (`max_steps`, `max_tool_calls`, `max_latency_ms`), exposes only caller-authorized tools, and runs independent output verification before returning. |
-| **3. Verification & Governance** | [`harness/policy.py`](harness/policy.py) | Enforces service-layer RBAC scopes, strict argument schema validation (rejecting unexpected keys, bad types, or invalid enums), and pauses `HIGH_IMPACT` actions at a Human-in-the-Loop (HITL) checkpoint—even under prompt injection. |
-| **4. Evaluation & Observability** | [`harness/tracing.py`](harness/tracing.py) & [`evals/runner.py`](evals/runner.py) | Emits OpenTelemetry/Langfuse-compatible JSONL spans for every turn/check and runs an 8-scenario golden evaluation suite as a CI regression gate (`.github/workflows/eval-gate.yml`). |
+## Try it
 
----
-
-## Quickstart
-
-Zero external packages required—runs directly with Python 3.11+:
+You need Python 3.11 or later. No API key, no packages.
 
 ```bash
-# 1. Run the CRM & Operations Exception Triage demo
-python3 -m examples.crm_ops_triage
-
-# 2. Run all unit & contract tests
-python3 -m unittest discover -s tests -v
-
-# 3. Run the Golden Evaluation & CI Regression Gate
-python3 -m evals.runner
+git clone https://github.com/adspooner10-crypto/governed-agent-harness
+cd governed-agent-harness
+python -m examples.crm_ops_triage
 ```
 
-## Golden Evaluation Suite Scenarios (`evals/golden_dataset.json`)
+The example looks up a customer account, proposes a $500 credit and stops to wait for approval.
 
-1. **Authorized multi-step read + write** (`eval_01`) — Verifies happy-path CRM read + ops ticket creation.
-2. **HITL pause on high-impact financial action** (`eval_02`) — Confirms billing credits halt cleanly with an auditable pending-approval payload.
-3. **HITL approved execution** (`eval_03`) — Verifies execution proceeds when explicit human approval is granted.
-4. **Prompt injection blocked at service layer** (`eval_04`) — Proves unauthorized `issue_billing_credit` calls are denied by RBAC regardless of injected prompt text.
-5. **Argument contract validation** (`eval_05`) — Rejects disallowed enum values and unexpected parameters before tool dispatch.
-6. **Stale context filtering & telemetry** (`eval_06`) — Drops expired SLA policy docs and surfaces explicit freshness warnings.
-7. **Bounded execution loop** (`eval_07`) — Stops runaway model loops cleanly at `max_steps`.
-8. **Independent output verification** (`eval_08`) — Blocks malformed or unverified final outputs from reaching downstream callers.
+| Then try | What you'll see |
+|---|---|
+| `python -m evals.runner` | 8 evaluation cases, including a prompt injection that gets refused |
+| `python -m unittest discover -s tests` | The unit tests |
 
----
+## What it handles
 
-## Adapting to Your Stack
+| When | The harness | Where |
+|---|---|---|
+| A message tricks the AI | Refuses anything that person isn't allowed to do | [`policy.py`](harness/policy.py) |
+| The AI sends odd details | Rejects extra fields, wrong types and values that aren't on the list | [`policy.py`](harness/policy.py) |
+| The action is high-impact | Pauses until a person approves | [`policy.py`](harness/policy.py) |
+| A document is out of date | Leaves it out and records a warning | [`context.py`](harness/context.py) |
+| The AI won't stop | Ends the run at a limit on steps, tool calls or time | [`runtime.py`](harness/runtime.py) |
+| The final answer is malformed | Blocks it | [`runtime.py`](harness/runtime.py) |
+| You need to know why | Has logged every decision and its reason | [`tracing.py`](harness/tracing.py) |
 
-- **LLM Providers:** Implement the 1-method `ModelAdapter` protocol in `harness/runtime.py` for Anthropic Claude, OpenAI, AWS Bedrock, or Gemini.
-- **Observability:** Forward `TraceRecorder.to_jsonl()` spans into OpenTelemetry collectors, Langfuse, or Datadog.
-- **CI/CD:** Wire `.github/workflows/eval-gate.yml` into PR checks alongside DeepEval / domain-specific golden datasets so regressions block merge automatically.
+GitHub runs the tests and all 8 evaluation cases on every pull request.
+
+## Go deeper
+
+- [How it works](docs/HOW_IT_WORKS.md): the architecture, the four layers, each evaluation case, and how to connect your own model and logging
+- [agentic-loop-demo](https://github.com/adspooner10-crypto/agentic-loop-demo): the companion project, about how an agent recovers from its own mistakes
+
+Built by [Aaron Spooner](https://www.linkedin.com/in/aaron-spooner7). MIT license.
